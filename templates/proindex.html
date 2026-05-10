@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriLand - تحليل الأرض</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f8f6;
+      margin: 0;
+      padding: 20px;
+      direction: rtl;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    h2 {
+      color: #1f5f3b;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #1f7a4c;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #17633d;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .box {
+      background: #fff;
+      border: 1px solid #e2e2e2;
+      border-radius: 8px;
+      padding: 15px;
+    }
+
+    .title {
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: #1f5f3b;
+    }
+
+    .muted {
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>تحليل قطعة أرض زراعية</h2>
+
+    <div class="card">
+      <label>خط العرض</label>
+      <input id="lat" placeholder="مثال: 30.5852">
+
+      <label>خط الطول</label>
+      <input id="lng" placeholder="مثال: 31.2497">
+
+      <label>المساحة (هكتار)</label>
+      <input id="area" placeholder="مثال: 5">
+
+      <button onclick="analyzeLand()">تحليل الأرض</button>
+    </div>
+
+    <div id="result" class="card" style="display:none;">
+      <h3>نتيجة التحليل</h3>
+
+      <div class="grid">
+        <div class="box">
+          <div class="title">ملخص التوصية</div>
+          <p><strong>المحصول المقترح:</strong> <span id="bestCrop"></span></p>
+          <p><strong>بدائل:</strong> <span id="alternatives"></span></p>
+          <p><strong>درجة الملاءمة:</strong> <span id="score"></span></p>
+          <p><strong>نظام الزراعة:</strong> <span id="systemType"></span></p>
+        </div>
+
+        <div class="box">
+          <div class="title">ملخص التربة</div>
+          <p><strong>نوع التربة:</strong> <span id="soilType"></span></p>
+          <p><strong>القوام:</strong> <span id="texture"></span></p>
+          <p><strong>الملوحة:</strong> <span id="salinity"></span></p>
+          <p><strong>pH:</strong> <span id="ph"></span></p>
+          <p><strong>الصرف:</strong> <span id="drainage"></span></p>
+        </div>
+
+        <div class="box">
+          <div class="title">ملخص المناخ</div>
+          <p><strong>النطاق المناخي:</strong> <span id="climateZone"></span></p>
+          <p><strong>متوسط الحرارة:</strong> <span id="avgTemp"></span></p>
+          <p><strong>أدنى حرارة:</strong> <span id="minTemp"></span></p>
+          <p><strong>أعلى حرارة:</strong> <span id="maxTemp"></span></p>
+          <p><strong>متوسط الرطوبة:</strong> <span id="avgHumidity"></span></p>
+          <p><strong>الأمطار السنوية:</strong> <span id="rainfall"></span></p>
+        </div>
+
+        <div class="box">
+          <div class="title">ملخص الري</div>
+          <p><strong>مصدر الري:</strong> <span id="waterSource"></span></p>
+          <p><strong>المسافة للمياه:</strong> <span id="waterDistance"></span></p>
+          <p><strong>طريقة الري الموصى بها:</strong> <span id="irrigationMethod"></span></p>
+        </div>
+
+        <div class="box">
+          <div class="title">الغطاء النباتي</div>
+          <p><strong>الحالة:</strong> <span id="vegetationStatus"></span></p>
+        </div>
+
+        <div class="box">
+          <div class="title">بيانات الموقع</div>
+          <p><strong>خط العرض:</strong> <span id="showLat"></span></p>
+          <p><strong>خط الطول:</strong> <span id="showLng"></span></p>
+          <p><strong>المساحة:</strong> <span id="showArea"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function analyzeLand() {
+      const lat = Number(document.getElementById("lat").value);
+      const lng = Number(document.getElementById("lng").value);
+      const area = Number(document.getElementById("area").value);
+
+      try {
+        const response = await fetch("/analyze-land", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ lat, lng, area })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          alert(result.error || "حدث خطأ أثناء التحليل");
+          return;
+        }
+
+        document.getElementById("result").style.display = "block";
+
+        document.getElementById("bestCrop").innerText = result.recommendation.best_crop;
+        document.getElementById("alternatives").innerText = result.recommendation.alternatives.join(", ");
+        document.getElementById("score").innerText = result.recommendation.suitability_score + "/100";
+        document.getElementById("systemType").innerText = result.recommendation.open_field_or_greenhouse;
+
+        document.getElementById("soilType").innerText = result.soil.soil_type;
+        document.getElementById("texture").innerText = result.soil.texture;
+        document.getElementById("salinity").innerText = result.soil.salinity;
+        document.getElementById("ph").innerText = result.soil.ph;
+        document.getElementById("drainage").innerText = result.soil.drainage;
+
+        document.getElementById("climateZone").innerText = result.climate.climate_zone;
+        document.getElementById("avgTemp").innerText = result.climate.avg_temperature + " °C";
+        document.getElementById("minTemp").innerText = result.climate.min_temperature + " °C";
+        document.getElementById("maxTemp").innerText = result.climate.max_temperature + " °C";
+        document.getElementById("avgHumidity").innerText = result.climate.avg_humidity + " %";
+        document.getElementById("rainfall").innerText = result.climate.annual_rainfall + " mm";
+
+        document.getElementById("waterSource").innerText = result.irrigation.source;
+        document.getElementById("waterDistance").innerText = result.irrigation.distance_to_water_km + " كم";
+        document.getElementById("irrigationMethod").innerText = result.irrigation.recommended_method;
+
+        document.getElementById("vegetationStatus").innerText = result.vegetation.cover_status;
+
+        document.getElementById("showLat").innerText = result.location.lat;
+        document.getElementById("showLng").innerText = result.location.lng;
+        document.getElementById("showArea").innerText = result.location.area_hectare + " هكتار";
+      } catch (error) {
+        alert("Connection error: " + error.message);
+      }
+    }
+  </script>
+</body>
+</html>
